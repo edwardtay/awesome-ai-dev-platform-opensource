@@ -39,6 +39,7 @@ export const mcpServerController: FastifyPluginAsyncTypebox = async (app) => {
 
         return mcpService(req.log).update({
             mcpId,
+            projectId: req.principal.projectId,
             token,
         })
     })
@@ -47,6 +48,7 @@ export const mcpServerController: FastifyPluginAsyncTypebox = async (app) => {
         const mcpId = req.params.id
         return mcpService(req.log).update({
             mcpId,
+            projectId: req.principal.projectId,
             token: apId(),
         })
     })

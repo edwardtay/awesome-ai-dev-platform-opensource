@@ -63,13 +63,24 @@ export const mcpService = (_log: FastifyBaseLogger) => ({
         return this.getOrThrow({ mcpId: mcp.id })
     },
 
-    async update({ mcpId, token }: UpdateParams): Promise<McpWithBlocks> {
+    async update({ mcpId, projectId, token }: UpdateParams): Promise<McpWithBlocks> {
 
-        await repo().update(mcpId, {
+        const updateResult = await repo().update({
+            id: mcpId,
+            projectId,
+        }, {
             ...spreadIfDefined('token', token),
             updated: dayjs().toISOString(),
         })
 
+        if (!updateResult.affected) {
+            throw new AIxBlockError({
+                code: ErrorCode.AUTHORIZATION,
+                params: {
+                    message: 'not owned by current project',
+                },
+            })
+        }
         return this.getOrThrow({ mcpId })
     },
 
@@ -91,6 +102,6 @@ type ListParams = {
 
 type UpdateParams = {
     mcpId: ApId
+    projectId: ApId
     token?: string
 }
-

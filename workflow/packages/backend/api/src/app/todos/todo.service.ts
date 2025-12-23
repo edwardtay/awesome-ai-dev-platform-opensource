@@ -5,6 +5,7 @@ import { repoFactory } from '../core/db/repo-factory'
 import { Order } from '../helper/pagination'
 import { buildOffsetPaginator } from '../helper/pagination/build-offset-paginator'
 import { paginationHelper } from '../helper/pagination/pagination-utils'
+import { assertSafeHttpUrl } from '../helper/url-security'
 import { userService } from '../user/user-service'
 import { TodoEntity } from './todo.entity'
 
@@ -142,6 +143,7 @@ export const todoService = (_log: FastifyBaseLogger) => ({
 })
 
 async function sendResolveRequest(resolveUrl: string, status: StatusOption) {
+    assertSafeHttpUrl({ url: resolveUrl })
     const url = new URL(resolveUrl)
     url.searchParams.append('status', status.name)
     await fetch(url.toString(), {

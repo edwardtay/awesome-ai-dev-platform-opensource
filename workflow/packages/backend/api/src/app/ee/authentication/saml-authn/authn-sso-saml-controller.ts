@@ -5,6 +5,7 @@ import { AppSystemProp, networkUtils } from 'workflow-server-shared'
 import { ALL_PRINCIPAL_TYPES, assertNotNullOrUndefined, SAMLAuthnProviderConfig } from 'workflow-shared'
 import { eventsHooks } from '../../../helper/application-events'
 import { system } from '../../../helper/system/system'
+import { domainHelper } from '../../custom-domains/domain-helper'
 import { platformService } from '../../../platform/platform.service'
 import { platformUtils } from '../../../platform/platform.utils'
 import { authnSsoSamlService } from './authn-sso-saml-service'
@@ -22,7 +23,7 @@ export const authnSsoSamlController: FastifyPluginAsyncTypebox = async (app) => 
             body: req.body,
             query: req.query,
         })
-        const url = new URL('/authenticate', `${req.protocol}://${req.hostname}`)
+        const url = new URL(await domainHelper.getPublicUrl({ path: '/authenticate', platformId }))
         url.searchParams.append('response', JSON.stringify(response))
         eventsHooks.get(req.log).sendUserEvent({
             platformId,

@@ -16,6 +16,7 @@ import {
     RefreshOAuth2Request,
 } from '../oauth2-service'
 import { oauth2Util } from '../oauth2-util'
+import { assertSafeHttpUrl } from '../../../../helper/url-security'
 
 export const credentialsOauth2Service = (log: FastifyBaseLogger): OAuth2Service<OAuth2ConnectionValueWithApp> => ({
     async claim({
@@ -62,6 +63,7 @@ export const credentialsOauth2Service = (log: FastifyBaseLogger): OAuth2Service<
                 default:
                     throw new Error(`Unknown authorization method: ${authorizationMethod}`)
             }
+            assertSafeHttpUrl({ url: request.tokenUrl })
             const response = (
                 await axios.post(request.tokenUrl, new URLSearchParams(body), {
                     headers,
@@ -135,6 +137,7 @@ export const credentialsOauth2Service = (log: FastifyBaseLogger): OAuth2Service<
             default:
                 throw new Error(`Unknown authorization method: ${authorizationMethod}`)
         }
+        assertSafeHttpUrl({ url: appConnection.token_url })
         const response = (
             await axios.post(appConnection.token_url, new URLSearchParams(body), {
                 headers,

@@ -1,6 +1,6 @@
 import { FastifyPluginAsyncTypebox, Type } from '@fastify/type-provider-typebox'
 import { StatusCodes } from 'http-status-codes'
-import { AddMcpPieceRequestBody as AddMcpBlockRequestBody, ALL_PRINCIPAL_TYPES, ApId, McpBlockStatus, McpBlockWithConnection, McpWithBlocks, SERVICE_KEY_SECURITY_OPENAPI, UpdateMcpPieceRequestBody as UpdateMcpBlockRequestBody } from 'workflow-shared'
+import { AddMcpPieceRequestBody as AddMcpBlockRequestBody, AIxBlockError, ALL_PRINCIPAL_TYPES, ApId, ErrorCode, McpBlockStatus, McpBlockWithConnection, McpWithBlocks, SERVICE_KEY_SECURITY_OPENAPI, UpdateMcpPieceRequestBody as UpdateMcpBlockRequestBody } from 'workflow-shared'
 import { entitiesMustBeOwnedByCurrentProject } from '../authentication/authorization'
 import { mcpBlockService } from './mcp-block-service'
 import { mcpService } from './mcp-service'
@@ -17,6 +17,15 @@ export const mcpPieceController: FastifyPluginAsyncTypebox = async (app) => {
     
     app.post('/', AddMcpBlockRequest, async (req) => {
         const { mcpId, blockName, connectionId, status } = req.body
+        const mcp = await mcpService(req.log).getOrThrow({ mcpId })
+        if (mcp.projectId !== req.principal.projectId) {
+            throw new AIxBlockError({
+                code: ErrorCode.AUTHORIZATION,
+                params: {
+                    message: 'not owned by current project',
+                },
+            })
+        }
         
         await mcpBlockService(req.log).add({
             mcpId,
@@ -33,14 +42,23 @@ export const mcpPieceController: FastifyPluginAsyncTypebox = async (app) => {
     app.post('/:id', UpdateMcpBlockRequest, async (req) => {
         const { id } = req.params
         const { connectionId, status } = req.body
+
+        const mcpId = await mcpBlockService(req.log).getMcpId(id)
+        const mcp = await mcpService(req.log).getOrThrow({ mcpId })
+        if (mcp.projectId !== req.principal.projectId) {
+            throw new AIxBlockError({
+                code: ErrorCode.AUTHORIZATION,
+                params: {
+                    message: 'not owned by current project',
+                },
+            })
+        }
         
         await mcpBlockService(req.log).update({
             blockId: id,
             connectionId: connectionId ?? undefined,
             status: status ?? undefined,
         })
-
-        const mcpId = await mcpBlockService(req.log).getMcpId(id)
 
         return mcpService(req.log).getOrThrow({ 
             mcpId,
@@ -49,6 +67,16 @@ export const mcpPieceController: FastifyPluginAsyncTypebox = async (app) => {
     
     app.delete('/:id', DeleteBlockRequest, async (req) => {
         const { id } = req.params
+        const mcpId = await mcpBlockService(req.log).getMcpId(id)
+        const mcp = await mcpService(req.log).getOrThrow({ mcpId })
+        if (mcp.projectId !== req.principal.projectId) {
+            throw new AIxBlockError({
+                code: ErrorCode.AUTHORIZATION,
+                params: {
+                    message: 'not owned by current project',
+                },
+            })
+        }
         await mcpBlockService(req.log).delete(id)
         return mcpService(req.log).getByProjectId({ projectId: req.principal.projectId })    
     })

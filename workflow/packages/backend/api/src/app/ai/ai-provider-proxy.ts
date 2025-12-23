@@ -8,6 +8,7 @@ import { EnginePrincipal, PrincipalType } from 'workflow-shared'
 import { BillingUsageType, usageService } from '../ee/platform-billing/usage/usage-service'
 import { projectService } from '../project/project-service'
 import { aiProviderService } from './ai-provider.service'
+import { assertSafeHttpUrl } from '../helper/url-security'
 
 export const proxyController: FastifyPluginAsyncTypebox = async (
     fastify,
@@ -101,10 +102,23 @@ function makeOpenAiResponse(
 }
 
 function buildUrl(baseUrl: string, path: string): string {
-    const url = new URL(path, baseUrl)
-    if (!['http:', 'https:'].includes(url.protocol)) {
+    const base = new URL(baseUrl)
+    if (!['http:', 'https:'].includes(base.protocol)) {
         throw new Error('Invalid protocol. Only HTTP and HTTPS are allowed.')
     }
+    assertSafeHttpUrl({ url: base.toString() })
+
+    // Disallow absolute URLs in the path to prevent overriding the base URL (SSRF).
+    const normalizedPath = path.startsWith('/') ? path : `/${path}`
+    if (normalizedPath.includes('://') || normalizedPath.startsWith('//')) {
+        throw new Error('Invalid path. Absolute URLs are not allowed.')
+    }
+
+    const url = new URL(normalizedPath, base)
+    if (url.origin !== base.origin) {
+        throw new Error('Invalid path. Origin mismatch.')
+    }
+    assertSafeHttpUrl({ url: url.toString() })
     return url.toString()
 }
 

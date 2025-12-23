@@ -13,6 +13,7 @@ import {
     PlatformId,
 } from 'workflow-shared'
 import { blockMetadataService } from '../../../blocks/block-metadata-service'
+import { assertSafeHttpUrl } from '../../../helper/url-security'
 
 export const oauth2Util = (log: FastifyBaseLogger) => ({
     formatOAuth2Response: (response: Omit<BaseOAuth2ConnectionValue, 'claimed_at'>): BaseOAuth2ConnectionValue => {
@@ -80,7 +81,9 @@ export const oauth2Util = (log: FastifyBaseLogger) => ({
         assertNotNullOrUndefined(auth, 'auth')
         switch (auth.type) {
             case PropertyType.OAUTH2:
-                return resolveUrl(auth.tokenUrl, props)
+                const resolved = resolveUrl(auth.tokenUrl, props)
+                assertSafeHttpUrl({ url: resolved })
+                return resolved
             default:
                 throw new AIxBlockError({
                     code: ErrorCode.INVALID_APP_CONNECTION,
